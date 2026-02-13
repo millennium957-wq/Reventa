@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Proventra App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: Arial; margin:0; background:#f4f6f9; }
+header { background:#0f172a; color:white; padding:20px; display:flex; justify-content:space-between; }
+section { padding:20px; }
+.card { background:white; padding:20px; margin-bottom:20px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+input, select { padding:8px; margin:5px 0; width:100%; }
+button { padding:10px; background:#2563eb; color:white; border:none; border-radius:5px; cursor:pointer; }
+.metric { font-size:18px; margin:10px 0; }
+.pricing { display:flex; gap:20px; }
+.plan { flex:1; background:white; padding:20px; border-radius:8px; text-align:center; }
+.active { border:3px solid #2563eb; }
+</style>
+</head>
+<body>
+
+<header>
+<h2>Proventra</h2>
+<div>
+<select id="planSelect">
+<option value="starter">Starter (699€)</option>
+<option value="pro">Pro (1020€)</option>
+</select>
+</div>
+</header>
+
+<section>
+
+<div class="card">
+<h3>Angebot berechnen</h3>
+<input type="number" id="cost" placeholder="Projektkosten (€)">
+<input type="number" id="margin" placeholder="Gewünschte Marge (%)">
+<button onclick="calculateOffer()">Berechnen</button>
+<div id="offerResult"></div>
+</div>
+
+<div class="card">
+<h3>Rechnung hinzufügen</h3>
+<input type="number" id="invoiceAmount" placeholder="Betrag (€)">
+<select id="invoiceStatus">
+<option value="offen">Offen</option>
+<option value="überfällig">Überfällig</option>
+<option value="bezahlt">Bezahlt</option>
+</select>
+<button onclick="addInvoice()">Speichern</button>
+<div id="invoiceList"></div>
+</div>
+
+<div class="card">
+<h3>Cashflow Analyse</h3>
+<input type="number" id="fixedCosts" placeholder="Monatliche Fixkosten (€)">
+<button onclick="calculateCashflow()">Berechnen</button>
+<div id="cashflowResult"></div>
+</div>
+
+</section>
+
+<script>
+let invoices = JSON.parse(localStorage.getItem("invoices")) || [];
+
+function calculateOffer(){
+  let cost = parseFloat(document.getElementById("cost").value);
+  let margin = parseFloat(document.getElementById("margin").value);
+  let price = cost * (1 + margin/100);
+  let warning = margin < 20 ? "<p style='color:red;'>⚠ Marge sehr niedrig!</p>" : "";
+  document.getElementById("offerResult").innerHTML =
+  "<div class='metric'>Verkaufspreis: € " + price.toFixed(2) + "</div>" + warning;
+}
+
+function addInvoice(){
+  let amount = parseFloat(document.getElementById("invoiceAmount").value);
+  let status = document.getElementById("invoiceStatus").value;
+  invoices.push({amount, status});
+  localStorage.setItem("invoices", JSON.stringify(invoices));
+  renderInvoices();
+}
+
+function renderInvoices(){
+  let html="";
+  invoices.forEach((inv,i)=>{
+    html += "<div>€ "+inv.amount+" - "+inv.status+"</div>";
+  });
+  document.getElementById("invoiceList").innerHTML = html;
+}
+renderInvoices();
+
+function calculateCashflow(){
+  let fixed = parseFloat(document.getElementById("fixedCosts").value);
+  let totalOpen = invoices.filter(i=>i.status!="bezahlt").reduce((a,b)=>a+b.amount,0);
+  let forecast = totalOpen - fixed;
+
+  let plan = document.getElementById("planSelect").value;
+  let days = plan=="pro" ? 90 : 60;
+
+  document.getElementById("cashflowResult").innerHTML =
+  "<div class='metric'>Forecast ("+days+" Tage): € "+forecast.toFixed(2)+"</div>";
+}
+</script>
+
+</body>
+</html>
